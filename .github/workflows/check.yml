@@ -18,6 +18,8 @@ jobs:
           sudo systemctl start mysql
           sudo curl -fsSL -o /usr/local/bin/wp https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
           sudo chmod +x /usr/local/bin/wp
+          # テーマを入れ替えた直後に、前の版の画面が返らないようにする
+          echo 'opcache.enable=0' | sudo tee "$(php -r 'echo PHP_CONFIG_FILE_SCAN_DIR;')/99-check.ini"
           bash head/tests/setup.sh
           (cd /tmp/wp && nohup wp server --host=localhost --port=8080 >/tmp/server.log 2>&1 &)
           sleep 4
