@@ -38,6 +38,9 @@ function sample_kiko_breadcrumb_items(): array {
 
 	if ( is_page() ) {
 		foreach ( array_reverse( get_post_ancestors( get_queried_object_id() ) ) as $id ) {
+			if ( 'publish' !== get_post_status( $id ) ) {
+				continue; // 公開していない親は、開けないリンクになるので出さない。
+			}
 			$items[] = array( 'name' => sample_kiko_plain_text( get_the_title( $id ) ), 'url' => get_permalink( $id ) );
 		}
 	} else {
@@ -46,6 +49,11 @@ function sample_kiko_breadcrumb_items(): array {
 
 	if ( is_tax( 'machine_type' ) ) {
 		$items = array_merge( $items, sample_kiko_term_trail( get_queried_object() ) );
+	}
+
+	if ( is_paged() ) {
+		$page    = (int) get_query_var( 'paged' );
+		$items[] = array( 'name' => $page . 'ページ目', 'url' => get_pagenum_link( $page, false ) );
 	}
 
 	if ( is_singular( 'machine' ) ) {
