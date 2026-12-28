@@ -1,0 +1,46 @@
+name: 改修の前後を比べる
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: head }
+      - uses: actions/checkout@v4
+        with: { path: base, ref: "${{ github.event.pull_request.base.sha }}" }
+      - name: PHPの書き方の確認
+        run: find head/theme -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: 確認用のWordPressを用意
+        run: |
+          sudo systemctl start mysql
+          sudo curl -fsSL -o /usr/local/bin/wp https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+          sudo chmod +x /usr/local/bin/wp
+          bash head/tests/setup.sh
+          (cd /tmp/wp && nohup wp server --host=localhost --port=8080 >/tmp/server.log 2>&1 &)
+          sleep 4
+      - name: 改修の前と後を保存
+        run: |
+          bash head/tests/snapshot.sh base/theme /tmp/before
+          bash head/tests/snapshot.sh head/theme /tmp/after
+      - name: 比べる
+        run: python3 head/tests/check.py /tmp/before /tmp/after
+      - name: 画面を撮る
+        run: |
+          sudo apt-get install -y -qq fonts-noto-cjk >/dev/null
+          mkdir -p /tmp/shots
+          for w in 390 1280; do google-chrome --headless --no-sandbox --hide-scrollbars --window-size=$w,760 --screenshot=/tmp/shots/machine-$w.png http://localhost:8080/machines/dg-25/ 2>/dev/null; done
+      - name: 電話の計測を消した版を、検査が止めるか
+        run: |
+          cp -R head/theme /tmp/broken
+          sed -i 's/ js-tel-track//' /tmp/broken/header.php
+          bash head/tests/snapshot.sh /tmp/broken /tmp/after-broken >/dev/null
+          if python3 head/tests/check.py /tmp/before /tmp/after-broken >/tmp/broken.txt; then echo '見逃した'; exit 1; fi
+          grep -m1 '電話の計測' /tmp/broken.txt
+      - name: PHPの警告が出ていないか
+        run: if grep -E 'PHP (Warning|Notice|Fatal|Deprecated)' /tmp/server.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: result, path: "/tmp/shots\n/tmp/before\n/tmp/after\n/tmp/server.log" }

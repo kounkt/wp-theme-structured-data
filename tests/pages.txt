@@ -1,0 +1,12 @@
+top /
+machines /machines/
+machines-2 /machines/page/2/
+type-parent /machine-type/generator/
+type-child /machine-type/generator/diesel/
+machine-symbols /machines/dg-25/
+machine-child-type /machines/dg-45/
+machine-no-type /machines/plain/
+page /service/
+page-child /service/rental/
+contact /contact/
+not-found /no-such-page/
