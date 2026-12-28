@@ -25,3 +25,4 @@
 </header>
 <main>
 	<div class="wrap">
+<?php sample_kiko_breadcrumb(); ?>

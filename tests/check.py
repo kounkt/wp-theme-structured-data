@@ -49,6 +49,9 @@ for page in pages:
         items = crumbs[0]["itemListElement"]
         if [i["name"] for i in items] != shown:
             fail(page, f"画面と構造化データの文字が違う {shown} / {[i['name'] for i in items]}")
+        hrefs = [html.unescape(h) for h in re.findall(r'<a href="([^"]*)"', nav[0])]
+        if hrefs != [i.get("item") for i in items[:-1]]:
+            fail(page, "画面のリンク先と構造化データのリンク先が違う")
         if [i["position"] for i in items] != list(range(1, len(items) + 1)):
             fail(page, "順番の番号が続いていない")
         if any("item" not in i for i in items[:-1]):
